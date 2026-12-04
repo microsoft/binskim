@@ -173,7 +173,7 @@ namespace Microsoft.CodeAnalysis.IL.Rules
                     {
                         if (isMsvc)
                         {
-                            // We know of 4 scenarios where this occurs today:
+                            // We know of 5 scenarios where this occurs today:
                             // If we encounter one of these, we should continue the loop to the next SourceFile,
                             // else fallthrough to the other checks for normal processing and errors.
 
@@ -194,6 +194,11 @@ namespace Microsoft.CodeAnalysis.IL.Rules
                             else if (sf.FileName.EndsWith(".pch"))
                             {
                                 // Precompiled headers currently does not emit hash.
+                                continue;
+                            }
+                            else if (sf.FileName.EndsWith(".tlb", StringComparison.OrdinalIgnoreCase))
+                            {
+                                // A type library read by #import is recorded without a checksum.
                                 continue;
                             }
                             else if (target.PE.IsMixedMode &&
