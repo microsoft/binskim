@@ -217,6 +217,10 @@ _Yes_Manual_FORCE_INTEGRITY: `/INTEGRITYCHECK` and then use tool to Manually set
 
 The Visual Studio 2022 "empty console application" template, compiled as Debug|x64.  The `/PDBPageSize:8192` linker option set page size to 8192.
 
+## Native_x64_VS2022_TlbImport_[sha256/sha1].dll
+
+Built with the Visual Studio 2022 Build Tools (MSVC 14.44) using `cl /c /Zi /O2 /EHsc /MD /ZH:[SHA_256/SHA1] T.cpp` and `link /DLL /DEBUG:FULL T.obj`. `T.cpp` includes 63 local headers, `h0.h` to `h62.h`, each containing `#pragma once` and `constexpr int kN = N;`. It then has `#import "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\mscorlib.tlb" raw_interfaces_only rename("ReportEvent", "ReportEventManaged")` and exports `extern "C" __declspec(dllexport) int GetTypeLibraryVersion() { return 2; }`. The headers only control the PDB's source file record order: with 63 of them and this toolset, the hashless `mscorlib.tlb` record is the first source file record of `T.obj`. Other toolset versions may need a different count.
+
 ## Native_x64_VS2022_WithPCH_[sha256/sha1].exe
 
 The Visual Studio 2022 default C++ Console template, compiled as Debug|x64. In C++ Precompiled Headers setting, set to /Yc, use file name `apch.h` and set output file to `$(IntDir)renamedapch.pch`.
