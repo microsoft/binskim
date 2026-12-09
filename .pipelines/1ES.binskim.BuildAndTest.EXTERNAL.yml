@@ -134,22 +134,12 @@ extends:
               VSTestTestCaseFilter: $(testCaseFilter)
 
           - task: PublishTestResults@2
-            displayName: "Publish Windows test results"
-            condition: and(succeededOrFailed(), eq(variables['poolOS'], 'windows'))
-            inputs:
-              testResultsFormat: VSTest
-              testResultsFiles: "**/*.trx"
-              testRunTitle: "Build And Test (windows)"
-              mergeTestResults: true
-              failTaskOnFailedTests: true
-              failTaskOnMissingResultsFile: true
-
-          - task: PublishTestResults@2
             displayName: Publish MTP test results
             condition: and(succeededOrFailed(), ne(variables['skipLinux'], 'true'))
             inputs:
               testResultsFormat: VSTest
               testResultsFiles: '$(Build.SourcesDirectory)/bld/TestResults/**/*.trx'
+              testRunTitle: "Build And Test ($(poolOS))"
               failTaskOnFailedTests: true
               failTaskOnMissingResultsFile: true
               mergeTestResults: true
