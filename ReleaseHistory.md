@@ -20,6 +20,21 @@
 
 ## UNRELEASED
 
+## **v4.4.9.15**
+* DEP: Update Sarif.Driver to 5.9.0 [1279](https://github.com/microsoft/binskim/pull/1279)
+* DEP: Update System.Composition to 11.0.0 [1273](https://github.com/microsoft/binskim/pull/1273)
+* PRF: Speed up PDB section contribution enumeration [1290](https://github.com/microsoft/binskim/pull/1290)
+* FPS: Fix BA2004 false positives for C++/CLI assembly references [1261](https://github.com/microsoft/binskim/pull/1261)
+* NEW: Label Mach-O compiler telemetry [1291](https://github.com/microsoft/binskim/pull/1291)
+* NEW: Redact root path in compiler exception telemetry [1292](https://github.com/microsoft/binskim/pull/1292)
+* UEE: Fix telemetry chunk numbering [1280](https://github.com/microsoft/binskim/pull/1280)
+* CLN: Remove compiler data CSV export [1281](https://github.com/microsoft/binskim/pull/1281)
+* CLN: Remove redundant StringToVersionMap class [1284](https://github.com/microsoft/binskim/pull/1284)
+* DOC: Clarify managed HighEntropyVA guidance [1282](https://github.com/microsoft/binskim/pull/1282)
+* DOC: Clean up documentation [1243](https://github.com/microsoft/binskim/pull/1243)
+* ADM: Add BA2006, BA2025 ARM, response-file, and Mach-O SARIF baseline tests [1275](https://github.com/microsoft/binskim/pull/1275), [1274](https://github.com/microsoft/binskim/pull/1274), [1271](https://github.com/microsoft/binskim/pull/1271), [1285](https://github.com/microsoft/binskim/pull/1285)
+* ADM: Pin FluentAssertions to Apache-2.0 licensed 7.0.0 [1298](https://github.com/microsoft/binskim/pull/1298)
+
 ## **v4.4.9.14**
 * DEP: Upgrade BinSkim to .NET 10 [1223](https://github.com/microsoft/binskim/pull/1223)
 * DEP: Update Sarif.Driver to 5.8.0 while preserving SHA-1 and SHA-256 hash output [1227](https://github.com/microsoft/binskim/pull/1227)
