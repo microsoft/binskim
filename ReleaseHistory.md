@@ -22,11 +22,13 @@
 
 ## **v4.4.9.15**
 * DEP: Update Sarif.Driver to 5.9.0 [1279](https://github.com/microsoft/binskim/pull/1279)
-* DEP: Update System.Composition to 11.0.0 [1273](https://github.com/microsoft/binskim/pull/1273)
+* DEP: Update System.Composition to 11.0.1 [1273](https://github.com/microsoft/binskim/pull/1273), [1305](https://github.com/microsoft/binskim/pull/1305)
+* DEP: Update Microsoft.NET.Test.Sdk to 18.13.0 [1278](https://github.com/microsoft/binskim/pull/1278), [1304](https://github.com/microsoft/binskim/pull/1304)
 * PRF: Speed up PDB section contribution enumeration [1290](https://github.com/microsoft/binskim/pull/1290)
 * FPS: Fix BA2004 false positives for C++/CLI assembly references [1261](https://github.com/microsoft/binskim/pull/1261)
 * NEW: Label Mach-O compiler telemetry [1291](https://github.com/microsoft/binskim/pull/1291)
 * NEW: Redact root path in compiler exception telemetry [1292](https://github.com/microsoft/binskim/pull/1292)
+* NEW: Add short titles to public rules and register missing NotApplicable messages [1283](https://github.com/microsoft/binskim/pull/1283)
 * UEE: Fix telemetry chunk numbering [1280](https://github.com/microsoft/binskim/pull/1280)
 * CLN: Remove compiler data CSV export [1281](https://github.com/microsoft/binskim/pull/1281)
 * CLN: Remove redundant StringToVersionMap class [1284](https://github.com/microsoft/binskim/pull/1284)
