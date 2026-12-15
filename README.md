@@ -40,7 +40,7 @@ Use the [rule contribution guide](docs/RuleContributions.md) for rule changes. F
 
 Tests use xUnit v3 with Microsoft.Testing.Platform (MTP), selected by `global.json`.
 Run `dotnet test --solution src/BinSkim.sln` to execute the test suite. MTP options
-are passed directly, for example `dotnet test --solution src/BinSkim.sln --filter-class '*RulePropertyTests'`.
+are passed directly, for example `dotnet test --project src/Test.UnitTests.BinSkim.Rules/Test.UnitTests.BinSkim.Rules.csproj --filter-class '*RulePropertyTests'`.
 
 ### Windows DIA dependency
 
@@ -61,7 +61,7 @@ The C# tests validate the pinned SDK DLL by default. On Windows x64, run the sam
 tests against a trusted candidate DLL with the standard .NET test runner:
 
 ```powershell
-dotnet test src\BinSkim.sln -c Release --environment "BINSKIM_DIA_CANDIDATE=C:\candidate\msdia140.dll"
+dotnet test --solution src\BinSkim.sln -c Release --environment "BINSKIM_DIA_CANDIDATE=C:\candidate\msdia140.dll"
 ```
 
 Test-only native-library resolution selects the candidate for BinaryParsers'
@@ -79,7 +79,7 @@ exercise DIA/symsrv using self-contained symbol stores on Windows. No external
 network or credentials are required.
 
 ```powershell
-dotnet test src\Test.UnitTests.BinaryParsers\Test.UnitTests.BinaryParsers.csproj -c Release --filter FullyQualifiedName~SymsrvTests --blame-hang --blame-hang-timeout 180s
+dotnet test --project src\Test.UnitTests.BinaryParsers\Test.UnitTests.BinaryParsers.csproj -c Release --filter-class '*SymsrvTests' --timeout 180s
 ```
 
 ### Live symbol-server integration
@@ -87,15 +87,16 @@ dotnet test src\Test.UnitTests.BinaryParsers\Test.UnitTests.BinaryParsers.csproj
 [`SymbolServerIntegrationTests`](./src/Test.FunctionalTests.BinSkim.Driver/SymbolServerIntegrationTests.cs)
 cover real servers and require Windows with permitted outbound HTTPS.
 
-Local runs exclude `Category=LiveSymbolServer` by default; explicit filters
-select live cases. Windows CI runs the public case (`Requires=Network`) inside
+Live symbol-server tests are marked explicit and do not run by default, including
+when filtering by class or method. Add `--explicit on` with a filter to select
+live cases. Windows CI runs the public case (`Requires=Network`) inside
 `Build and Test`, excluding private cases (`Requires=PrivateSymbolServer`).
 Linux CI excludes live cases.
 
 Run the public case with:
 
 ```powershell
-dotnet test src\Test.FunctionalTests.BinSkim.Driver\Test.FunctionalTests.BinSkim.Driver.csproj -c Release --filter "Category=LiveSymbolServer&Requires!=PrivateSymbolServer" --logger trx --blame-hang --blame-hang-timeout 180s
+dotnet test --project src\Test.FunctionalTests.BinSkim.Driver\Test.FunctionalTests.BinSkim.Driver.csproj -c Release --explicit on --filter "Category=LiveSymbolServer&Requires!=PrivateSymbolServer" --report-trx --timeout 180s
 ```
 
 Run private cases only on a protected, network-enabled Windows agent with an
@@ -104,7 +105,7 @@ The agent must configure the native symbol client's credential provider.
 Select private cases with:
 
 ```powershell
-dotnet test src\Test.FunctionalTests.BinSkim.Driver\Test.FunctionalTests.BinSkim.Driver.csproj -c Release --filter "Requires=PrivateSymbolServer" --logger trx --blame-hang --blame-hang-timeout 180s
+dotnet test --project src\Test.FunctionalTests.BinSkim.Driver\Test.FunctionalTests.BinSkim.Driver.csproj -c Release --explicit on --filter "Requires=PrivateSymbolServer" --report-trx --timeout 180s
 ```
 
 Set `BINSKIM_SYMBOL_SERVER_TEST_CONFIG` to a protected runtime JSON file.

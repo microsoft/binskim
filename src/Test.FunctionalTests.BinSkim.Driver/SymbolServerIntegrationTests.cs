@@ -29,7 +29,7 @@ namespace Microsoft.CodeAnalysis.BinSkim.Driver
             this.output = output;
         }
 
-        [WindowsFact]
+        [WindowsFact(Explicit = true)]
         [Trait("Category", "LiveSymbolServer")]
         [Trait("Requires", "Network")]
         public void Pdb_DownloadsMatchingSymbolsFromMicrosoftPublicServer()
@@ -41,7 +41,7 @@ namespace Microsoft.CodeAnalysis.BinSkim.Driver
                 requirePrivateSymbols: false);
         }
 
-        [WindowsFact]
+        [WindowsFact(Explicit = true)]
         [Trait("Category", "LiveSymbolServer")]
         [Trait("Requires", "PrivateSymbolServer")]
         public void Pdb_DownloadsMatchingSymbolsFromConfiguredPrivateServers()

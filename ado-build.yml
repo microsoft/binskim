@@ -38,8 +38,6 @@ jobs:
       - checkout: self
 
       - task: UseDotNet@2
-
-      - task: UseDotNet@2
         displayName: .NET SDK from global.json
         inputs:
           packageType: sdk
@@ -68,8 +66,6 @@ jobs:
       vmImage: "macOS-latest"
     steps:
       - checkout: self
-
-      - task: UseDotNet@2
 
       - task: UseDotNet@2
         displayName: .NET SDK from global.json
