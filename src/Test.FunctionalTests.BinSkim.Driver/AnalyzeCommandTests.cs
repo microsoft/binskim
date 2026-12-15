@@ -217,6 +217,50 @@ namespace Microsoft.CodeAnalysis.BinSkim.Driver
         }
 
         [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AnalyzeCommand_ReportsOversizedPEAndContinues(bool ignorePELoadError)
+        {
+            DirectoryInfo directory = Directory.CreateTempSubdirectory();
+            try
+            {
+                string normalPE = GetThisTestAssemblyFilePath();
+                string oversizedPE = Path.Combine(directory.FullName, "oversized.exe");
+                string output = Path.Combine(directory.FullName, "analysis.sarif");
+                const long oversizedLength = (long)int.MaxValue + 1;
+                File.Copy(normalPE, oversizedPE);
+                using (FileStream stream = File.OpenWrite(oversizedPE))
+                {
+                    MarkFileSparse(stream);
+                    stream.SetLength(oversizedLength);
+                }
+
+                var options = new AnalyzeOptions
+                {
+                    TargetFileSpecifiers = new[] { oversizedPE, normalPE },
+                    OutputFilePath = output,
+                    IgnorePELoadError = ignorePELoadError,
+                    IgnorePdbLoadError = true,
+                    Threads = 1,
+                    Kind = new[] { ResultKind.Fail, ResultKind.Pass },
+                };
+
+                new MultithreadedAnalyzeCommand().Run(options).Should().Be(ignorePELoadError ? 0 : 1);
+                Run run = SarifLog.Load(output).Runs.Single();
+                Notification note = run.Invocations.Single().ToolConfigurationNotifications
+                    .Single(notification => notification.Descriptor?.Id == "ERR998.PEImageTooLarge");
+                note.Level.Should().Be(ignorePELoadError ? FailureLevel.Warning : FailureLevel.Error);
+                note.Message.Text.Should().Contain(oversizedPE).And.Contain(oversizedLength.ToString());
+                run.Results.Should().Contain(result => result.Locations.Any(location =>
+                    location.PhysicalLocation.ArtifactLocation.Uri.GetFileName() == Path.GetFileName(normalPE)));
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+
+        [Theory]
         [InlineData("sha-256")]
         [InlineData("sha-1")]
         public void AnalyzeCommand_ComputeFileHashes_Works(string expectedHashAlgorithm)

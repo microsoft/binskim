@@ -58,6 +58,13 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.PortableExecutable
 
                 if (!CheckPEMagicBytes(this.fs)) { return; }
 
+                long sizeInBytes = this.fs.Length;
+                if (sizeInBytes > int.MaxValue)
+                {
+                    this.Dispose();
+                    throw new PEImageTooLargeException(this.FileName, sizeInBytes);
+                }
+
                 this.peReader = new PEReader(this.fs);
                 this.PEHeaders = this.peReader.PEHeaders;
 

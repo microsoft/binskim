@@ -11,6 +11,7 @@ using System.Reflection;
 using CommandLine;
 
 using Microsoft.CodeAnalysis.BinaryParsers;
+using Microsoft.CodeAnalysis.BinaryParsers.PortableExecutable;
 using Microsoft.CodeAnalysis.IL.Rules;
 using Microsoft.CodeAnalysis.IL.Sdk;
 using Microsoft.CodeAnalysis.Sarif;
@@ -334,6 +335,37 @@ namespace Microsoft.CodeAnalysis.IL
             // based on any possible configuration provided in this way.
 
             return scanTargetContext;
+        }
+
+        protected override BinaryAnalyzerContext DetermineApplicabilityAndAnalyze(
+            BinaryAnalyzerContext context,
+            IEnumerable<Skimmer<BinaryAnalyzerContext>> skimmers,
+            ISet<string> disabledSkimmers)
+        {
+            try
+            {
+                return base.DetermineApplicabilityAndAnalyze(context, skimmers, disabledSkimmers);
+            }
+            catch (PEImageTooLargeException ex)
+            {
+                if (!context.IgnorePELoadError)
+                {
+                    context.RuntimeErrors |= RuntimeConditions.ExceptionLoadingTargetFile;
+                }
+
+                context.Logger.LogConfigurationNotification(
+                    Errors.CreateNotification(
+                        context.CurrentTarget.Uri,
+                        "ERR998.PEImageTooLarge",
+                        ruleId: null,
+                        context.IgnorePELoadError ? FailureLevel.Warning : FailureLevel.Error,
+                        ex,
+                        persistExceptionStack: false,
+                        messageFormat: "{0}",
+                        ex.Message));
+
+                return context;
+            }
         }
 
         protected override void AnalyzeTarget(
