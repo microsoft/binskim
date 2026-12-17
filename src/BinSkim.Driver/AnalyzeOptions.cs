@@ -61,7 +61,7 @@ namespace Microsoft.CodeAnalysis.IL
 
         [Option(
             "ignorePELoadErrors",
-            HelpText = "If enabled, BinSkim won't break if we have a ExceptionInCanAnalyzeError")]
+            HelpText = "If enabled, oversized PE files and PE rule applicability errors do not cause a failure exit code.")]
         public bool? IgnorePELoadError { get; set; }
 
         [Option(

@@ -3,16 +3,13 @@
 
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 
 using FluentAssertions;
 
 using Microsoft.CodeAnalysis.BinaryParsers.Elf;
-using Microsoft.Win32.SafeHandles;
 
 using Xunit;
 
@@ -26,9 +23,10 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
             const uint position = (uint)int.MaxValue - 1;
             const ulong sectionOffset = 17; // Also exercise an unaligned mapping offset.
             const ulong sectionSize = (ulong)int.MaxValue + 128;
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             using (FileStream stream = File.OpenWrite(file.Path))
             {
+                MarkFileSparse(stream);
                 stream.SetLength((long)(sectionOffset + sectionSize));
                 stream.Position = (long)sectionOffset + position;
                 stream.Write(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 0xE5, 0x8E, 0x26, 0x7E });
@@ -68,7 +66,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
         [Fact]
         public void MappedReader_DoesNotReadTerminatorOutsideSection()
         {
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             File.WriteAllBytes(file.Path, new byte[] { 0xFF, (byte)'a', (byte)'b', 0 });
             using var reader = new DwarfMemoryReader(file.Path, 1, 2);
 
@@ -82,7 +80,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
         [InlineData(ulong.MaxValue, 1ul)]
         public void MappedReader_RejectsSectionOutsideFile(ulong offset, ulong size)
         {
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             File.WriteAllBytes(file.Path, new byte[] { 1, 2, 3, 4 });
             Assert.Throws<InvalidDataException>(() => new DwarfMemoryReader(file.Path, offset, size));
         }
@@ -90,14 +88,14 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
         [Fact]
         public void MappedReader_RejectsSectionsOutsideSupportedOffsetRange()
         {
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             Assert.Throws<NotSupportedException>(() => new DwarfMemoryReader(file.Path, 0, (ulong)uint.MaxValue + 1));
         }
 
         [Fact]
         public void MappedReader_HandlesEmptySectionAndRepeatedDisposal()
         {
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             var reader = new DwarfMemoryReader(file.Path, 0, 0);
             reader.IsEnd.Should().BeTrue();
             reader.ReadBlock(1).Should().BeEmpty();
@@ -110,7 +108,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
         [Fact]
         public void MappedReader_DisposalReleasesFile()
         {
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             File.WriteAllBytes(file.Path, new byte[] { 1 });
             var reader = new DwarfMemoryReader(file.Path, 0, 1);
             reader.Dispose();
@@ -138,7 +136,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
             string originalPath = System.IO.Path.Combine(ElfBinaryTests.TestData,
                 "Dwarf/DebugFileType/BinaryDirectory/gcc.objcopy.stripall.addgnudebuglink.full");
             using var binary = new ElfBinary(new Uri(originalPath));
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             using DwarfMemoryReader data = useMappedReader
                 ? new DwarfMemoryReader(file.Path, 0, 0)
                 : new DwarfMemoryReader(Array.Empty<byte>());
@@ -156,7 +154,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
                 "Dwarf/DebugFileType/BinaryDirectory/gcc.objcopy.stripall.addgnudebuglink.full");
             using var binary = new ElfBinary(new Uri(originalPath));
             DwarfCompilationUnit expectedUnit = binary.CompilationUnits.Value[0];
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             using (FileStream stream = File.OpenWrite(file.Path))
             {
                 stream.Write(binary.DebugData, 0, checked((int)expectedUnit.NextOffset));
@@ -201,9 +199,8 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
             original.Is64bit.Should().BeTrue();
             byte[] originalDebugInfo = original.DebugData;
             original.CompilationUnits.Value.Should().NotBeEmpty();
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             File.Copy(originalPath, file.Path, overwrite: true);
-            file.MarkSparse();
 
             ulong sectionSize = (ulong)int.MaxValue + 128;
             using (FileStream stream = File.Open(file.Path, FileMode.Open, FileAccess.ReadWrite))
@@ -217,6 +214,7 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
                 int sectionIndex = original.ELF.Sections.ToList().FindIndex(section => section.Name == sectionName);
                 sectionIndex.Should().BeGreaterThan(0);
                 ulong newOffset = (ulong)stream.Length;
+                MarkFileSparse(stream);
                 stream.SetLength((long)(newOffset + sectionSize));
                 stream.Position = (long)newOffset;
                 writer.Write(originalDebugInfo);
@@ -247,9 +245,10 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
             using var original = new ElfBinary(new Uri(originalPath));
             byte[] debugInfo = original.DebugData;
             const uint offset = (uint)int.MaxValue + 16;
-            using var file = new TemporarySparseFile();
+            using var file = new TemporaryFile();
             using (FileStream stream = File.OpenWrite(file.Path))
             {
+                MarkFileSparse(stream);
                 stream.SetLength((long)offset + debugInfo.Length);
                 stream.Position = offset;
                 stream.Write(debugInfo);
@@ -269,37 +268,11 @@ namespace Microsoft.CodeAnalysis.BinaryParsers.Dwarf
                 .Should().Be(original.CompilationUnits.Value[0].SymbolsTree[0].Attributes[DwarfAttribute.Producer].String);
         }
 
-        // Large sparse fixtures exercise actual >2 GB offsets without allocating or writing gigabytes.
-        private sealed class TemporarySparseFile : IDisposable
+        private sealed class TemporaryFile : IDisposable
         {
-            internal TemporarySparseFile()
-            {
-                Path = System.IO.Path.GetTempFileName();
-                MarkSparse();
-            }
-
-            internal string Path { get; }
-
-            internal void MarkSparse()
-            {
-                if (OperatingSystem.IsWindows())
-                {
-                    using FileStream stream = File.OpenWrite(Path);
-                    if (!DeviceIoControl(stream.SafeFileHandle, 0x000900C4, IntPtr.Zero, 0, IntPtr.Zero, 0,
-                        out _, IntPtr.Zero))
-                    {
-                        throw new Win32Exception(Marshal.GetLastWin32Error());
-                    }
-                }
-            }
+            internal string Path { get; } = System.IO.Path.GetTempFileName();
 
             public void Dispose() => File.Delete(Path);
-
-            [DllImport("kernel32.dll", SetLastError = true)]
-            [return: MarshalAs(UnmanagedType.Bool)]
-            private static extern bool DeviceIoControl(SafeFileHandle handle, uint controlCode,
-                IntPtr input, uint inputSize, IntPtr output, uint outputSize,
-                out uint bytesReturned, IntPtr overlapped);
         }
     }
 }

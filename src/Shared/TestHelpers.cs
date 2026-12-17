@@ -12,15 +12,33 @@
 global using static Microsoft.CodeAnalysis.BinSkim.TestHelpers;
 
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
+using Microsoft.Win32.SafeHandles;
+
 namespace Microsoft.CodeAnalysis.BinSkim
 {
     internal static class TestHelpers
     {
+        internal static void MarkFileSparse(FileStream stream)
+        {
+            if (OperatingSystem.IsWindows() &&
+                !DeviceIoControl(stream.SafeFileHandle, 0x000900C4, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DeviceIoControl(SafeFileHandle handle, uint controlCode,
+            IntPtr input, uint inputSize, IntPtr output, uint outputSize,
+            out uint bytesReturned, IntPtr overlapped);
+
         internal static string DiaCandidatePath { get; private set; }
 
         [ModuleInitializer]
